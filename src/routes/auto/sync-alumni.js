@@ -29,6 +29,7 @@ const _handler = async (event, context) => {
   const result = await syncAlumni({
     database: db,
     source: 'google-sheets',
+    peopleTab: process.env.ALUMNI_PEOPLE_TAB || undefined,
     readTabs: (tabs) => readSheetTabs({ spreadsheetId, tabs, serviceAccountEmail, serviceAccountKey })
   });
 

@@ -13,12 +13,16 @@ export const MAJORS = [
   {
     code: 'AE',
     name: 'Aerospace Engineering',
-    aliases: ['Aerospace', 'Aeronautical & Astronautical Engineering']
+    aliases: ['Aerospace', 'Aeronautical & Astronautical Engineering', 'Aerospacel Engineering']
   },
   {
     code: 'ABE',
     name: 'Agricultural & Biological Engineering',
-    aliases: ['Agricultural Engineering', 'Agricultural and Biological Engineering Student']
+    aliases: [
+      'Agricultural Engineering',
+      'Agricultural and Biological Engineering Student',
+      'Agricultural and Bio Engineering'
+    ]
   },
   {
     code: 'BioE',
@@ -54,7 +58,7 @@ export const MAJORS = [
   {
     code: 'CS+X',
     name: 'Computer Science + X',
-    aliases: ['CS + Econ', 'Computer Science + Philosophy']
+    aliases: ['CS + Econ', 'CS + Linguistics', 'Computer Science + Philosophy']
   },
   {
     code: 'ECE',
@@ -66,7 +70,7 @@ export const MAJORS = [
     code: 'EE',
     name: 'Electrical Engineering',
     department: 'ECE',
-    aliases: []
+    aliases: ['Electrical and Electronics Engineering']
   },
   {
     code: 'EM',
@@ -86,7 +90,7 @@ export const MAJORS = [
   {
     code: 'Math+CS',
     name: 'Mathematics & Computer Science',
-    aliases: ['Math & CS']
+    aliases: ['Math & CS', 'Computer Science + Math']
   },
   {
     code: 'MatSE',
@@ -111,7 +115,7 @@ export const MAJORS = [
   {
     code: 'Stat+CS',
     name: 'Statistics & Computer Science',
-    aliases: []
+    aliases: ['Computer Science + Stats', 'BS CS and BS Statistics']
   },
   {
     code: 'SED',
@@ -154,7 +158,11 @@ export const normalizeMajor = (raw) => {
     return null;
   }
 
-  const major = KEY_TO_MAJOR.get(toKey(trimmed));
+  // fall back to the major itself, without a trailing specialization or minor:
+  // "Civil Engineering (Structural)" or "Computer Engineering, Hoeft Technology and Management Minor"
+  const withoutExtras = trimmed.replace(/\(.*?\)/g, '').split(',')[0];
+
+  const major = KEY_TO_MAJOR.get(toKey(trimmed)) || KEY_TO_MAJOR.get(toKey(withoutExtras));
 
   if (!major) {
     return {

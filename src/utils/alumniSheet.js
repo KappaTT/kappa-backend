@@ -40,14 +40,23 @@ const clean = (value) => (value === undefined || value === null ? '' : String(va
  * Convert sheet rows into objects keyed by the header row. Rows shorter than the header (the API drops
  * trailing empty cells) get empty strings for the missing columns.
  */
+/**
+ * Index of the header row: the first row with a Record_ID column. Usually row 0, but working tabs like
+ * Solange_Work keep instructions above the table.
+ */
+const findHeaderIndex = (values) =>
+  Array.isArray(values) ? values.findIndex((row) => Array.isArray(row) && row.map(clean).includes('Record_ID')) : -1;
+
 export const rowsToObjects = (values) => {
-  if (!Array.isArray(values) || values.length === 0) {
+  const headerIndex = findHeaderIndex(values);
+
+  if (headerIndex === -1) {
     return [];
   }
 
-  const header = values[0].map(clean);
+  const header = values[headerIndex].map(clean);
 
-  return values.slice(1).map((row) => {
+  return values.slice(headerIndex + 1).map((row) => {
     const obj = {};
 
     header.forEach((column, index) => {
@@ -65,7 +74,8 @@ export const rowsToObjects = (values) => {
  * for every alum, and the daily sync would overwrite good data with it.
  */
 export const assertColumns = (values, required, tabName) => {
-  const header = Array.isArray(values) && values.length > 0 ? values[0].map(clean) : [];
+  const headerIndex = findHeaderIndex(values);
+  const header = headerIndex === -1 ? [] : values[headerIndex].map(clean);
   const missing = required.filter((column) => !header.includes(column));
 
   if (missing.length > 0) {
@@ -224,8 +234,8 @@ const joinLocation = (person) =>
  * Only people who have graduated are included (the site launches with alumni only). People marked
  * Do_Not_Contact are still searchable, but their contact details are never stored.
  */
-export const buildAlumni = ({ masterValues, employmentValues, now = new Date() }) => {
-  assertColumns(masterValues, MASTER_COLUMNS, 'master');
+export const buildAlumni = ({ masterValues, employmentValues, masterTabName = 'master', now = new Date() }) => {
+  assertColumns(masterValues, MASTER_COLUMNS, masterTabName);
   assertColumns(employmentValues, EMPLOYMENT_COLUMNS, 'Employment');
 
   const people = rowsToObjects(masterValues);

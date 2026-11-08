@@ -5,7 +5,8 @@
  * Usage:
  *   yarn sync-alumni                                   # read the live Google Sheet (needs the service account secrets)
  *   yarn sync-alumni --sample                          # load the fake alumni in scripts/fixtures/alumni
- *   yarn sync-alumni --csv <master.csv> <employment.csv>  # load "Download as CSV" exports of the two tabs
+ *   yarn sync-alumni --csv <people.csv> <employment.csv>  # load "Download as CSV" exports of the people tab
+ *                                                         (master or Solange_Work) and the Employment tab
  *
  * Writes to whatever MONGODB_URI is in serverless-config/secrets.json, so point that at a local database
  * before trying it.
@@ -18,7 +19,7 @@ const { MongoClient } = require('mongodb');
 // the sync code is shared with the Lambda and written as ES modules, so compile it on the fly
 require('@babel/register')({ only: [path.join(__dirname, '..', 'src')] });
 
-const { syncAlumni, MASTER_TAB, EMPLOYMENT_TAB } = require('../src/utils/alumniSync');
+const { syncAlumni } = require('../src/utils/alumniSync');
 const { readSheetTabs } = require('../src/utils/googleSheets');
 const { parseCSV } = require('../src/utils/csv');
 
@@ -26,9 +27,10 @@ const secrets = require(path.join(__dirname, '..', 'serverless-config', 'secrets
 
 const SAMPLE_DIR = path.join(__dirname, 'fixtures', 'alumni');
 
-const csvReader = (masterPath, employmentPath) => async () => ({
-  [MASTER_TAB]: parseCSV(fs.readFileSync(masterPath, 'utf8')),
-  [EMPLOYMENT_TAB]: parseCSV(fs.readFileSync(employmentPath, 'utf8'))
+// the CSV files stand in for whichever tabs the sync asks for: people first, then Employment
+const csvReader = (peoplePath, employmentPath) => async ([peopleTab, employmentTab]) => ({
+  [peopleTab]: parseCSV(fs.readFileSync(peoplePath, 'utf8')),
+  [employmentTab]: parseCSV(fs.readFileSync(employmentPath, 'utf8'))
 });
 
 const getSource = (args) => {
@@ -50,7 +52,12 @@ const getSource = (args) => {
     };
   }
 
-  const { ALUMNI_SPREADSHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_SERVICE_ACCOUNT_KEY } = secrets;
+  const {
+    ALUMNI_SPREADSHEET_ID,
+    ALUMNI_PEOPLE_TAB,
+    GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    GOOGLE_SERVICE_ACCOUNT_KEY
+  } = secrets;
 
   if (!ALUMNI_SPREADSHEET_ID || !GOOGLE_SERVICE_ACCOUNT_EMAIL || !GOOGLE_SERVICE_ACCOUNT_KEY) {
     throw new Error(
@@ -61,6 +68,7 @@ const getSource = (args) => {
 
   return {
     source: 'google-sheets',
+    peopleTab: ALUMNI_PEOPLE_TAB || undefined,
     readTabs: (tabs) =>
       readSheetTabs({
         spreadsheetId: ALUMNI_SPREADSHEET_ID,
@@ -72,7 +80,7 @@ const getSource = (args) => {
 };
 
 const main = async () => {
-  const { source, readTabs } = getSource(process.argv.slice(2));
+  const { source, readTabs, peopleTab } = getSource(process.argv.slice(2));
 
   const client = await MongoClient.connect(secrets.MONGODB_URI, {
     useNewUrlParser: true,
@@ -80,7 +88,7 @@ const main = async () => {
   });
 
   try {
-    const result = await syncAlumni({ database: client.db('ThetaTau'), readTabs, source });
+    const result = await syncAlumni({ database: client.db('ThetaTau'), readTabs, source, peopleTab });
     const { stats } = result;
 
     console.log(`Synced alumni from ${source}`);

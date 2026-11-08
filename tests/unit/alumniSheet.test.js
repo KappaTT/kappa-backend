@@ -104,7 +104,7 @@ describe('buildAlumni', () => {
       phone: '(217) 555-0101',
       linkedIn: 'https://www.linkedin.com/in/avery-sample'
     });
-    expect(findAlum(alumni, 'TT-9006').contact.email).toBe('tfake2@illinois.edu');
+    expect(findAlum(alumni, 'TT-9006').contact.email).toBe('taylor.school@example.com');
   });
 
   it('normalizes majors', () => {
@@ -131,6 +131,20 @@ describe('buildAlumni', () => {
         'recordId'
       ].sort()
     );
+  });
+
+  it('finds the header row below instruction rows, like on the Solange_Work tab', () => {
+    const master = readFixture('master.csv');
+    const withInstructions = [[], ['', 'Schedule with Deadlines', '', 'Due (EOD)'], ['', 'Fall 2017 (7)'], ...master];
+
+    const { alumni } = buildAlumni({
+      masterValues: withInstructions,
+      employmentValues: readFixture('employment.csv'),
+      now: NOW
+    });
+
+    expect(alumni).toHaveLength(7);
+    expect(findAlum(alumni, 'TT-9001').name).toBe('Avery Sample');
   });
 
   it('fails loudly when a required column is renamed', () => {

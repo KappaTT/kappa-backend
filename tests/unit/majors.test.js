@@ -18,7 +18,11 @@ describe('normalizeMajor', () => {
     ['Math & CS', 'Math+CS'],
     ['Statistics & Computer Science', 'Stat+CS'],
     ['General Engineering', 'SED'],
-    ['Bio Engineering', 'BioE']
+    ['Bio Engineering', 'BioE'],
+    ['Civil Engineering (Structural)', 'CEE'],
+    ['Computer Engineering, Hoeft Technology and Management Minor', 'CompE'],
+    ['Aerospacel Engineering, Minor in CS, Hoeft Tech and Management', 'AE'],
+    ['Systems Engineering (Minor in EE)', 'SED']
   ])('maps %p to %p', (raw, code) => {
     expect(normalizeMajor(raw).code).toBe(code);
   });
