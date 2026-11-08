@@ -31,6 +31,7 @@
     "@babel/cli": "^7.8.4",
     "@babel/core": "^7.8.4",
     "@babel/preset-env": "^7.8.4",
+    "@babel/register": "7.9.0",
     "babel-loader": "^8.0.6",
     "babel-plugin-source-map-support": "^2.1.1",
     "fast-xml-parser": "^3.19.0",
@@ -48,8 +49,11 @@
     "offline": ". ./login.sh && . ./offline.sh && yarn serverless offline start --allowCache",
     "deploy": ". ./deploy.sh && yarn sls deploy",
     "sync-catalog": "node scripts/sync-uiuc-catalog.js",
+    "sync-alumni": "node scripts/sync-alumni.js",
+    "create-local-user": "node scripts/create-local-user.js",
     "pretest": "sh pretest.sh",
     "test": "echo 'TEST GOES HERE'",
+    "test:unit": "jest --config tests/unit/jest.config.js",
     "posttest": "sh posttest.sh"
   },
   "prettier": {
