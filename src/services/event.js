@@ -173,13 +173,26 @@ export const createAttendance = async (attendance) => {
   try {
     const collection = db.collection('attendance');
 
-    const res = await collection.insertOne({
+    const record = {
       email: attendance.email,
       eventId: new ObjectID(attendance.eventId)
-    });
+    };
+
+    // Upsert so checking in again (a second device, a retry) returns the existing record instead of adding a
+    // duplicate that would be counted twice
+    const res = await collection.findOneAndUpdate(
+      record,
+      {
+        $setOnInsert: record
+      },
+      {
+        upsert: true,
+        returnOriginal: false
+      }
+    );
 
     return pass({
-      attendance: res.ops[0]
+      attendance: res.value
     });
   } catch (error) {
     return fail(error);
@@ -192,18 +205,26 @@ export const createBulkAttendance = async (eventId, emails) => {
 
     const eventObjectId = new ObjectID(eventId);
 
-    const docs = emails.map((email) => ({
-      email,
-      eventId: eventObjectId
+    // Upsert each brother once so anyone who already has a record for this event is not added again
+    const operations = [...new Set(emails)].map((email) => ({
+      updateOne: {
+        filter: {
+          email,
+          eventId: eventObjectId
+        },
+        update: {
+          $setOnInsert: {
+            email,
+            eventId: eventObjectId
+          }
+        },
+        upsert: true
+      }
     }));
 
-    try {
-      const res = await collection.insertMany(docs, {
-        ordered: false
-      });
-    } catch (mongoError) {
-      console.log(mongoError);
-    }
+    await collection.bulkWrite(operations, {
+      ordered: false
+    });
 
     const attended = await collection
       .find({
@@ -219,20 +240,57 @@ export const createBulkAttendance = async (eventId, emails) => {
   }
 };
 
+/**
+ * Get a user's attendance and excuse records for a single event, if any.
+ */
+export const getUserEventRecords = async (email, eventId) => {
+  try {
+    const eventObjectId = new ObjectID(eventId);
+
+    const [attendance, excuse] = await Promise.all([
+      db.collection('attendance').findOne({ email, eventId: eventObjectId }),
+      db.collection('excuses').findOne({ email, eventId: eventObjectId })
+    ]);
+
+    return pass({
+      attendance,
+      excuse
+    });
+  } catch (error) {
+    return fail(error);
+  }
+};
+
 export const createExcuse = async (excuse, approved = false) => {
   try {
     const collection = db.collection('excuses');
 
-    const res = await collection.insertOne({
-      email: excuse.email,
-      eventId: new ObjectID(excuse.eventId),
-      reason: excuse.reason,
-      late: excuse.late,
-      approved
-    });
+    const eventId = new ObjectID(excuse.eventId);
+
+    // Upsert so requests arriving together (a double submit, two devices) cannot create two excuses for one event
+    const res = await collection.findOneAndUpdate(
+      {
+        email: excuse.email,
+        eventId
+      },
+      {
+        $setOnInsert: {
+          email: excuse.email,
+          eventId,
+          reason: excuse.reason,
+          late: excuse.late,
+          approved
+        }
+      },
+      {
+        upsert: true,
+        returnOriginal: false
+      }
+    );
 
     return pass({
-      excuse: res.ops[0]
+      excuse: res.value,
+      created: res.lastErrorObject?.updatedExisting !== true
     });
   } catch (error) {
     return fail(error);
@@ -406,7 +464,17 @@ export const computePoints = (events) => {
 
   let countedHappyHour = false;
 
+  // An event counts at most once per brother, even with both an attendance and an approved excuse for it (or
+  // duplicate rows of either)
+  const countedEvents = new Set();
+
   for (const event of events) {
+    const eventKey = String(event.eventId);
+
+    if (countedEvents.has(eventKey)) continue;
+
+    countedEvents.add(eventKey);
+
     const { event_type, points } = event;
 
     if (event_type === 'Weekly Happy Hour' && !countedHappyHour) {

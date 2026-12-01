@@ -14,7 +14,12 @@ const _handler = async (event, context) => {
     emails: []
   });
 
-  if (ocBody.eventId === '' || ocBody.emails.length === 0) {
+  if (
+    ocBody.eventId === '' ||
+    !Array.isArray(ocBody.emails) ||
+    ocBody.emails.length === 0 ||
+    !ocBody.emails.every((email) => typeof email === 'string' && email !== '')
+  ) {
     console.log('Incomplete body', ocBody);
     throw new createHttpError.BadRequest('Missing required fields');
   }
