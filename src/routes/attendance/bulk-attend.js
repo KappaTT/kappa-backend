@@ -3,9 +3,11 @@ import createHttpError from 'http-errors';
 import oc from 'js-optchain';
 
 import { createBulkAttendance } from 'services/event';
+import { isWebChair } from 'utils/auth';
 
 const _handler = async (event, context) => {
-  if (!event.authorized || !event.user.privileged) {
+  // Only the web chair may manually add attendance
+  if (!event.authorized || !isWebChair(event.user)) {
     throw new createHttpError.Unauthorized('Not authorized');
   }
 
