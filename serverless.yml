@@ -20,6 +20,11 @@ provider:
     AUTH_SECRET: ${file(./serverless-config/secrets.json):AUTH_SECRET}
     ADMIN_SECRET: ${file(./serverless-config/secrets.json):ADMIN_SECRET}
     MONGODB_URI: ${file(./serverless-config/secrets.json):MONGODB_URI}
+    # alumni sync (optional: defaults keep deploys working for anyone without these secrets yet)
+    ALUMNI_SPREADSHEET_ID: ${file(./serverless-config/secrets.json):ALUMNI_SPREADSHEET_ID, ''}
+    ALUMNI_PEOPLE_TAB: ${file(./serverless-config/secrets.json):ALUMNI_PEOPLE_TAB, 'master'}
+    GOOGLE_SERVICE_ACCOUNT_EMAIL: ${file(./serverless-config/secrets.json):GOOGLE_SERVICE_ACCOUNT_EMAIL, ''}
+    GOOGLE_SERVICE_ACCOUNT_KEY: ${file(./serverless-config/secrets.json):GOOGLE_SERVICE_ACCOUNT_KEY, ''}
 
 package:
   individually: true
@@ -325,6 +330,21 @@ functions:
           path: auto/reset
           method: POST
           cors: true
+
+  alumniGetAll:
+    handler: src/routes/alumni/get-all.handler
+    events:
+      - http:
+          path: alumni
+          method: GET
+          cors: true
+
+  autoSyncAlumni:
+    handler: src/routes/auto/sync-alumni.handler
+    timeout: 60
+    events:
+      # daily at 09:00 UTC (3-4am in Champaign), when nobody is editing the sheet
+      - schedule: cron(0 9 * * ? *)
 
   coursesGetAll:
     handler: src/routes/courses/get-all.handler

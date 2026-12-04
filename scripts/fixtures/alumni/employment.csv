@@ -1,0 +1,15 @@
+Record_ID,Full_Name,Major,Grad_Year,Company,Title,Description,Type,Start,End,Flag,Checked
+TT-9001,Avery Sample,,,Google,Software Engineer II,,Full-time,2022-08,,,XX 2026-11-01
+TT-9001,Avery Sample,,,Texas Instruments,Embedded Software Intern,,Internship,2020-05,2020-08,,XX 2026-11-01
+TT-9001,Avery Sample,,,,,,,,,,
+TT-9002,Jordan Example,,,Texas Instruments,Product Engineer,,Full-time,2022-07,,,XX 2026-11-01
+TT-9002,Jordan Example,,,Caterpillar,Mechanical Engineering Co-op,,Co-op,2020-01,2020-12,,XX 2026-11-01
+TT-9002,Jordan Example,,,,,,,,,,
+TT-9003,Riley Placeholder,,,Texas Instruments,Analog Design Intern,,Internship,2022-05,2022-08,,XX 2026-11-01
+TT-9003,Riley Placeholder,,,Apple,Hardware Engineer,,Full-time,2024-01,,,XX 2026-11-01
+TT-9005,Morgan Hidden,,,Google,STEP Intern,,Internship,2022-05,2022-08,,XX 2026-11-01
+TT-9005,Morgan Hidden,,,Meta,Software Engineer,,Full-time,2024-07,,,XX 2026-11-01
+TT-9006,Taylor Fakename,,,Caterpillar,Materials Engineer,,Full-time,2024-06,2025-09,,XX 2026-11-01
+TT-9006,Taylor Fakename,,,Boeing,Materials & Process Engineer,,Full-time,2025-10,,,XX 2026-11-01
+TT-9006,Taylor Fakename,,,University of Illinois,Undergraduate Researcher,,Research,2023,,,XX 2026-11-01
+TT-9007,Quinn Notgraduated,,,Abbott,R&D Intern,,Internship,2026-05,2026-08,,XX 2026-11-01
